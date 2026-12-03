@@ -9,6 +9,13 @@
 //   action       — optional; per-play WP-swing multipliers for the action score
 //                  (probabilities.js). Present ⟺ ESPN exposes win probability
 //                  for the sport, so it also gates WP tracking (see WP_SPORTS).
+// ESPN's undocumented "site" API. Served from two hostnames with identical
+// paths and payloads. site.api.espn.com started answering our Railway egress
+// with Akamai "Access Denied" on 2026-12-02 (while site.web.api.espn.com kept
+// working for standings), so everything goes through the web host. If that one
+// is ever blocked too, swap the hostname here.
+export const ESPN_SITE_BASE = 'https://site.web.api.espn.com/apis/site/v2/sports';
+
 export const SPORTS = {
   nba: {
     name: 'NBA', emoji: '🏀',

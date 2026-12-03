@@ -3,10 +3,10 @@
 // config.js is enough for /api/teams?league=<key> to start serving it, logos and
 // all. ESPN already returns a CDN logo URL per team, so the clients never build
 // logo URLs themselves.
-import { SPORTS } from '../config.js';
+import { SPORTS, ESPN_SITE_BASE } from '../config.js';
 import { getCache, setCache } from './cache.js';
 
-const BASE          = 'https://site.api.espn.com/apis/site/v2/sports';
+const BASE          = ESPN_SITE_BASE;
 const STANDINGS_BASE = 'https://site.web.api.espn.com/apis/v2/sports';
 const TEAMS_TTL     = 24 * 3600; // rosters change rarely — refresh daily
 

@@ -1,7 +1,7 @@
 // Uses native global fetch (Node 18+). node-fetch v3 was previously implicated
 // in a slow memory leak via undici pool retention; native fetch hits the
 // same undici layer but without the wrapper.
-import { SPORTS, HOURS_WINDOW, AUDIT_ENABLED, isSoccer, espnGamecastUrl } from '../config.js';
+import { SPORTS, ESPN_SITE_BASE, HOURS_WINDOW, AUDIT_ENABLED, isSoccer, espnGamecastUrl } from '../config.js';
 import { calcExcitementBreakdown, excitementDesc } from './algorithm.js';
 import { recordSnapshot, analyzeMomentum, analyzeComeback } from './timeline.js';
 import {
@@ -14,7 +14,7 @@ import { getOrFetchOdds } from './odds.js';
 import { recordAudit } from './audit.js';
 import { getStatsBonus } from './statsBonus.js';
 
-const BASE = 'https://site.api.espn.com/apis/site/v2/sports';
+const BASE = ESPN_SITE_BASE;
 
 // ── In-process done-game cache ────────────────────────────────────────────────
 // Once a game completes and is fully scored, its record is frozen here.
@@ -154,6 +154,9 @@ export async function fetchAllEvents() {
   return {
     games:    games.sort((a, b) => b.excitement - a.excitement),
     upcoming: upcoming.sort((a, b) => new Date(a.date) - new Date(b.date)),
+    // False when no queried league got a usable answer from ESPN — an outage
+    // or block, not an empty schedule. Callers should keep their last data.
+    anyOk:    results.some(r => r.ok),
   };
 }
 
@@ -190,6 +193,9 @@ async function fetchSportDate(key, cfg, date) {
     const url = `${BASE}/${cfg.espnSport}/${cfg.espnLeague}/scoreboard${qs}`;
     const res = await fetch(url, { headers: { 'User-Agent': 'Squeaker/1.0' } });
     if (!res.ok) {
+      // Log the status: a silent non-OK here hid a day-long ESPN block
+      // (403 from Akamai) behind "0 live, 0 upcoming" with no error at all.
+      console.error(`ESPN scoreboard HTTP ${res.status} [${key}] (${date})`);
       // Drain body so the underlying socket is released.
       try { await res.text(); } catch {}
       return { ok, games, upcoming };

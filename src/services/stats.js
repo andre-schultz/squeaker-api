@@ -1,8 +1,8 @@
 import { getCache, setCache } from './cache.js';
-import { CACHE_TTL } from '../config.js';
+import { CACHE_TTL, ESPN_SITE_BASE } from '../config.js';
 import { analyzeBasketballRuns } from './timeline.js';
 
-const SUMMARY_BASE = 'https://site.api.espn.com/apis/site/v2/sports';
+const SUMMARY_BASE = ESPN_SITE_BASE;
 const STATS_TTL = CACHE_TTL.stats;
 
 // Fetch team + goalie stats from ESPN's summary endpoint.
@@ -12,6 +12,7 @@ async function fetchGameStats(gameId, espnSport, espnLeague) {
     const url = `${SUMMARY_BASE}/${espnSport}/${espnLeague}/summary?event=${gameId}`;
     const res = await fetch(url, { headers: { 'User-Agent': 'Squeaker/1.0' } });
     if (!res.ok) {
+      console.error(`[stats] summary HTTP ${res.status} for game ${gameId}`);
       try { await res.text(); } catch {}
       return null;
     }

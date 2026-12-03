@@ -146,7 +146,7 @@ async function runGameCycle() {
     // ── Fetch live + newly-done games from ESPN (today ± 1 day only) ──────
     // espn.js now only fetches 3 date strings, so ESPN is never called for
     // games older than yesterday. Done games from prior days come from _doneGames.
-    const { games: freshGames, upcoming } = await fetchAllEvents();
+    const { games: freshGames, upcoming, anyOk } = await fetchAllEvents();
 
     // ── Update _doneGames with any newly-finished games ───────────────────
     for (const game of freshGames) {
@@ -229,7 +229,14 @@ async function runGameCycle() {
     // games:all is intentionally not written any more. The legacy flat list is
     // composed from these shards on request (see routes/games.js), so there is
     // no second copy of the window to keep in sync or pay for on every cycle.
-    await setCache('games:upcoming', upcoming, CACHE_TTL.finishedGames);
+    // If ESPN gave no usable answer for any league (outage or block), keep the
+    // last good upcoming list rather than replacing it with []. Its TTL still
+    // ages it out if the outage outlasts it.
+    if (anyOk) {
+      await setCache('games:upcoming', upcoming, CACHE_TTL.finishedGames);
+    } else {
+      console.error('[games] no league got a usable ESPN response — keeping previous games:upcoming');
+    }
 
     console.log(`[games] refreshed — ${liveGames.length} live, ${_doneGames.size} done, ${upcoming.length} upcoming`);
     console.log(`[games] shards — ${days.length} days, ${written} rewritten${indexChanged ? ', index updated' : ''}`);
